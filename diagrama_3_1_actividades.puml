@@ -1,0 +1,22 @@
+@startuml
+title Diagrama de Actividades - Edición Offline con Autoguardado
+
+start
+
+:Usuario abre artículo;
+:Cargar contenido desde IndexedDB;
+
+if (¿Existe contenido previo?) then (Sí)
+  :Mostrar contenido guardado;
+else (No)
+  :Mostrar editor vacío;
+endif
+
+:Usuario escribe comentario;
+:Evento input detectado;
+:AutoSaveManager procesa cambio;
+:Guardar contenido en IndexedDB;
+:Mostrar mensaje "Guardado";
+
+stop
+@enduml

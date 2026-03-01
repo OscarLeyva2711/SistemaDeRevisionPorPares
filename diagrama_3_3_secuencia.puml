@@ -1,0 +1,24 @@
+@startuml
+title Diagrama de Secuencia - Asignación Automática Doble Ciega
+
+actor Editor
+participant "UI\n(AssignmentPanel)" as UI
+participant "ArticleController" as AC
+participant "ReviewerAssignmentService" as RAS
+participant "ReviewerStorage" as RS
+participant "ArticleStorage" as AS
+participant "IndexedDB" as DB
+
+Editor -> UI : Crear nuevo artículo
+UI -> AC : crearArticulo(datos)
+AC -> RAS : asignarRevisores(idArticulo)
+RAS -> RS : obtenerRevisoresDisponibles()
+RS -> DB : consultar revisores
+DB --> RS : listaRevisores
+RAS --> AC : revisoresAsignados
+AC -> AS : guardarArticuloConRevisores()
+AS -> DB : persistir datos
+AC --> UI : Confirmación de asignación
+UI --> Editor : Mostrar revisores asignados
+
+@enduml

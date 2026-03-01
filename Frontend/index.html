@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- ── PWA / Offline-First ── -->
+  <meta name="theme-color" content="#e8c96d" />
+  <meta name="description" content="Gestión editorial de revisión académica por pares doble ciego" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+
+  <title>PeerReview · Gestión Editorial</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===== BANNER OFFLINE ===== -->
+  <!--  app.js lo muestra/oculta según navigator.onLine  -->
+  <div id="banner-offline" class="banner-offline" hidden aria-live="assertive" role="status">
+    <span class="banner-offline__icon" aria-hidden="true">⚡</span>
+    Modo sin conexión — Los datos se guardan localmente y sincronizarán al reconectarte.
+  </div>
+
+  <!-- ===== CABECERA ===== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="logo-mark">PR</span>
+      <span class="site-name">PeerReview <em>Editorial System</em></span>
+      <!-- Indicador de estado de almacenamiento offline -->
+      <span class="offline-badge" title="Datos guardados localmente (IndexedDB)">
+        <span class="offline-badge__dot" aria-hidden="true"></span>
+        Local
+      </span>
+    </div>
+  </header>
+
+  <!-- ===== CONTENIDO PRINCIPAL ===== -->
+  <main class="main-layout">
+
+    <!-- Panel izquierdo: contexto / pasos -->
+    <aside class="info-panel">
+      <p class="info-tag">Doble ciego</p>
+      <h1 class="info-heading">Nuevo<br/>Artículo</h1>
+      <p class="info-body">
+        Registra el título del manuscrito. El sistema asignará automáticamente
+        dos revisores anónimos disponibles. Los datos persisten localmente,
+        disponibles incluso sin conexión.
+      </p>
+      <ul class="info-steps">
+        <li><span>01</span> Introduce el título</li>
+        <li><span>02</span> Confirma el envío</li>
+        <li><span>03</span> Revisores asignados</li>
+      </ul>
+
+      <!-- Info sobre persistencia offline -->
+      <div class="offline-info">
+        <p class="offline-info__title">Almacenamiento local</p>
+        <p class="offline-info__body">
+          Tus artículos se guardan en <strong>IndexedDB</strong>, directamente
+          en tu navegador. No se pierde ningún dato al cerrar la pestaña.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Panel derecho: formulario + retroalimentación + lista -->
+    <section class="form-panel">
+
+      <!-- ── Formulario de creación ── -->
+      <form id="form-articulo" class="article-form" novalidate>
+        <div class="field-group">
+          <label for="titulo-articulo" class="field-label">
+            Título del manuscrito
+            <span class="required" aria-hidden="true">*</span>
+          </label>
+
+          <!-- TextField obligatorio — id requerido por especificación -->
+          <input
+            type="text"
+            id="titulo-articulo"
+            name="titulo"
+            class="field-input"
+            placeholder="Ej. Análisis de redes neuronales en…"
+            autocomplete="off"
+            required
+            aria-describedby="titulo-error"
+          />
+          <span id="titulo-error" class="field-error" role="alert" aria-live="polite"></span>
+        </div>
+
+        <!-- Botón de envío — id requerido por especificación -->
+        <button type="submit" id="btn-crear" class="btn-submit">
+          <span class="btn-text">Crear artículo y Asignar revisores</span>
+          <span class="btn-icon" aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <!-- ── Alerta genérica (errores de negocio / revisores) ── -->
+      <div id="zona-alerta" class="zona-alerta" hidden role="alert" aria-live="assertive"></div>
+
+      <!-- ── Confirmación de asignación exitosa ── -->
+      <div id="confirmacion" class="confirmation" hidden aria-live="polite"></div>
+
+      <!-- ── Lista de artículos registrados (persistidos en IndexedDB) ── -->
+      <section id="seccion-articulos" class="articulos-section" hidden aria-label="Artículos registrados">
+        <header class="articulos-header">
+          <h2 class="articulos-titulo">Artículos registrados</h2>
+          <span class="articulos-badge" aria-label="Total">
+            <span id="contador-articulos">0</span>
+          </span>
+        </header>
+        <ul id="lista-articulos" class="article-list" aria-label="Lista de artículos"></ul>
+      </section>
+
+    </section>
+  </main>
+
+  <!-- ===== SCRIPTS — orden: db → controller → app ===== -->
+  <script src="db.js"></script>
+  <script src="controller.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>

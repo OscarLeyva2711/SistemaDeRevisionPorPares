@@ -1,0 +1,63 @@
+@startuml
+title Diagrama de Componentes - Arquitectura PWA Revisión Doble Ciega
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "Capa de Presentación (UI)" {
+  component ArticleBoard
+  component ArticleView
+  component OfflineEditor
+  component ArticleChat
+  component AssignmentPanel
+}
+
+package "Capa de Lógica de Aplicación" {
+  component ArticleController
+  component ReviewerAssignmentService
+  component BlindReviewManager
+  component EditorController
+  component AutoSaveManager
+  component ChatController
+}
+
+package "Capa de Persistencia Local" {
+  component ArticleStorage
+  component ReviewStorage
+  component MessageStorage
+  component ReviewerStorage
+  component "IndexedDB"
+}
+
+package "Infraestructura PWA" {
+  component "Service Worker"
+  component "Web App Manifest"
+  component "Cache API"
+}
+
+' Relaciones UI -> Lógica
+ArticleBoard --> ArticleController
+ArticleView --> ArticleController
+OfflineEditor --> EditorController
+ArticleChat --> ChatController
+AssignmentPanel --> ReviewerAssignmentService
+
+' Relaciones Lógica -> Persistencia
+ArticleController --> ArticleStorage
+EditorController --> ReviewStorage
+ChatController --> MessageStorage
+ReviewerAssignmentService --> ReviewerStorage
+ArticleStorage --> "IndexedDB"
+ReviewStorage --> "IndexedDB"
+MessageStorage --> "IndexedDB"
+ReviewerStorage --> "IndexedDB"
+
+' Infraestructura transversal
+"Service Worker" ..> ArticleBoard
+"Service Worker" ..> OfflineEditor
+"Service Worker" ..> ArticleChat
+"Cache API" ..> "Service Worker"
+"Web App Manifest" ..> ArticleBoard
+
+@enduml
