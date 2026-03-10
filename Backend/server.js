@@ -1,79 +1,49 @@
-/**
- * server.js — Servidor Express (punto de entrada)
- * -------------------------------------------------
- * Responsabilidades:
- *  · Cargar variables de entorno.
- *  · Configurar middlewares globales (JSON, CORS).
- *  · Montar las rutas de la API.
- *  · Arrancar el servidor HTTP.
- * -------------------------------------------------
- */
-
 'use strict';
 
 require('dotenv').config();
 const express = require('express');
 const cors    = require('cors');
+const path    = require('path');
 
-const rutasArticulos = require('./routes/articulos');
-const rutasRevisores = require('./routes/revisores');
+const rutasArticulos  = require('./routes/articulos');
+const rutasRevisores  = require('./routes/revisores');
+const rutasPDFs       = require('./routes/pdfs');
+const rutasComentarios = require('./routes/comentarios');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
 
-/* ======================================================
-   Middlewares globales
-   ====================================================== */
-
-// Parsear cuerpos JSON en todas las peticiones
+/* ── Middlewares ── */
 app.use(express.json());
+app.use(cors({ origin: true, methods: ['GET','POST','PUT','PATCH','DELETE','HEAD'] }));
 
-// CORS: permitir peticiones desde el frontend en desarrollo
-// En producción, reemplazar origin por el dominio real
-app.use(cors({
-  origin: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
-}));
+// Servir PDFs estáticos también (para acceso directo)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-/* ======================================================
-   Rutas de la API
-   ====================================================== */
-app.use('/api/articulos', rutasArticulos);
-app.use('/api/revisores', rutasRevisores);
+/* ── Rutas ── */
+app.use('/api/articulos',                   rutasArticulos);
+app.use('/api/articulos/:id/pdf',           rutasPDFs);
+app.use('/api/articulos/:id/comentarios',   rutasComentarios);
+app.use('/api/revisores',                   rutasRevisores);
 
-/* ======================================================
-   Ruta de salud — útil para verificar que el servidor corre
-   GET /api/health → { ok: true, mensaje: "...", timestamp: "..." }
-   ====================================================== */
+/* ── Health ── */
 app.get('/api/health', (req, res) => {
-  res.json({
-    ok:        true,
-    mensaje:   'PeerReview API funcionando correctamente',
-    timestamp: new Date().toISOString(),
-  });
+  res.json({ ok:true, mensaje:'PeerReview API v2 funcionando', timestamp: new Date().toISOString() });
 });
 
-/* ======================================================
-   Manejador de rutas no encontradas (404)
-   ====================================================== */
+/* ── 404 ── */
 app.use((req, res) => {
-  res.status(404).json({ ok: false, error: `Ruta no encontrada: ${req.method} ${req.path}` });
+  res.status(404).json({ ok:false, error:`Ruta no encontrada: ${req.method} ${req.path}` });
 });
 
-/* ======================================================
-   Manejador global de errores
-   ====================================================== */
+/* ── Error global ── */
 app.use((err, req, res, next) => {
-  console.error('[Server] Error no manejado:', err);
-  res.status(500).json({ ok: false, error: 'Error interno del servidor.' });
+  console.error('[Server] Error:', err.message);
+  res.status(500).json({ ok:false, error: err.message || 'Error interno del servidor' });
 });
 
-/* ======================================================
-   Arranque
-   ====================================================== */
-app.listen(PORT, () => {
-  console.log(`🚀 PeerReview API corriendo en http://localhost:${PORT}`);
-  console.log(`   Health check → http://localhost:${PORT}/api/health`);
+/* ── Arranque ── */
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 PeerReview API v2 corriendo en http://0.0.0.0:${PORT}`);
+  console.log(`   Health → http://localhost:${PORT}/api/health`);
 });

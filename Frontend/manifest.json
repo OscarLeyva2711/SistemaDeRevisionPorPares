@@ -2,7 +2,7 @@
   "name": "PeerReview Editorial System",
   "short_name": "PeerReview",
   "description": "Gestión editorial de revisión académica por pares doble ciego",
-  "start_url": "/index.html",
+  "start_url": "/Frontend/views/selector.html",
   "display": "standalone",
   "background_color": "#0d1117",
   "theme_color": "#e8c96d",

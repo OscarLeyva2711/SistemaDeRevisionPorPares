@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="../manifest.json" />
+  <title>PeerReview · Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold:#e8c96d; --gold-dk:#c9a94d;
+      --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330;
+      --border:#2a3444; --text:#e6ecf4; --muted:#7a90a8;
+      --green:#3fb950; --red:#f85149; --blue:#58a6ff;
+    }
+    html, body { height:100%; background:var(--bg); color:var(--text);
+      font-family:'DM Sans',sans-serif; font-size:15px; line-height:1.6; }
+    body { display:flex; flex-direction:column; overflow:hidden; }
+    ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:var(--bg)}
+    ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+    /* ── Banner ── */
+    .banner-offline { background:linear-gradient(90deg,#0a1f35,#0a2820);
+      border-bottom:1px solid #1a3a55; color:var(--blue); font-size:.8rem;
+      padding:.5rem 1.5rem; display:flex; align-items:center; gap:.5rem;
+      flex-shrink:0; }
+    .banner-offline[hidden]{display:none}
+
+    /* ── Header ── */
+    .header { background:var(--bg2); border-bottom:1px solid var(--border);
+      padding:.9rem 2rem; display:flex; align-items:center;
+      justify-content:space-between; flex-shrink:0; z-index:100; }
+    .header-left { display:flex; align-items:center; gap:.75rem; }
+    .logo-mark { width:38px; height:38px; background:var(--gold); color:var(--bg);
+      border-radius:9px; display:grid; place-items:center; font-weight:700;
+      font-size:.85rem; letter-spacing:.05em; flex-shrink:0; }
+    .site-name { font-size:.95rem; font-weight:500; }
+    .site-name em { font-style:normal; color:var(--muted); font-weight:300;
+      font-size:.78rem; margin-left:.3rem; }
+    .header-right { display:flex; align-items:center; gap:.75rem; }
+    .role-badge { font-size:.72rem; font-weight:600; padding:.25rem .8rem;
+      border-radius:20px; letter-spacing:.06em; text-transform:uppercase;
+      background:rgba(232,201,109,.12); color:var(--gold);
+      border:1px solid rgba(232,201,109,.25); }
+    .btn-back { background:none; border:1px solid var(--border); color:var(--muted);
+      padding:.35rem .9rem; border-radius:8px; font-size:.78rem; cursor:pointer;
+      text-decoration:none; transition:border-color .15s,color .15s;
+      font-family:'DM Sans',sans-serif; }
+    .btn-back:hover { border-color:var(--text); color:var(--text); }
+
+    /* ── Layout ── */
+    .main { display:flex; flex:1; overflow:hidden; }
+
+    /* ── Sidebar ── */
+    .sidebar { width:320px; flex-shrink:0; border-right:1px solid var(--border);
+      display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .sidebar-header { padding:1.25rem 1.5rem; border-bottom:1px solid var(--border);
+      flex-shrink:0; }
+    .sidebar-title { font-family:'DM Serif Display',serif; font-size:1rem;
+      margin-bottom:.85rem; }
+    .filter-row { display:flex; gap:.4rem; flex-wrap:wrap; }
+    .filter-btn { background:var(--bg3); border:1px solid var(--border);
+      color:var(--muted); padding:.28rem .7rem; border-radius:20px; font-size:.72rem;
+      cursor:pointer; transition:all .15s; font-family:'DM Sans',sans-serif;
+      white-space:nowrap; }
+    .filter-btn:hover,.filter-btn.active { border-color:var(--gold); color:var(--gold);
+      background:rgba(232,201,109,.06); }
+
+    .sidebar-list { flex:1; overflow-y:auto; padding:.85rem; display:flex;
+      flex-direction:column; gap:.6rem; }
+
+    .article-item { background:var(--bg2); border:1px solid var(--border);
+      border-radius:12px; padding:.9rem 1.1rem; cursor:pointer;
+      transition:border-color .15s,background .15s; }
+    .article-item:hover  { border-color:var(--muted); }
+    .article-item.active { border-color:var(--gold); background:rgba(232,201,109,.04); }
+    .article-item__title { font-size:.88rem; font-weight:500; margin-bottom:.35rem;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .article-item__meta { display:flex; align-items:center;
+      justify-content:space-between; font-size:.72rem; color:var(--muted); }
+
+    /* ── Detail panel ── */
+    .detail-panel { flex:1; display:flex; flex-direction:column;
+      overflow:hidden; min-height:0; position:relative; }
+
+    .detail-empty { position:absolute; inset:0; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; color:var(--muted); gap:1rem; }
+    .detail-empty[hidden] { display:none; }
+    .detail-empty__icon { font-size:3rem; opacity:.4; }
+    .detail-empty p { font-size:.88rem; }
+
+    .detail-content { flex:1; display:flex; flex-direction:column; overflow:hidden;
+      min-height:0; }
+
+    .detail-topbar { padding:1.25rem 1.75rem; border-bottom:1px solid var(--border);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:1rem;
+      flex-shrink:0; background:var(--bg2); }
+    .detail-title { font-family:'DM Serif Display',serif; font-size:1.2rem; flex:1; }
+    .detail-meta  { font-size:.75rem; color:var(--muted); margin-top:.3rem; }
+    .detail-actions { display:flex; align-items:center; gap:.6rem; flex-shrink:0;
+      flex-wrap:wrap; justify-content:flex-end; }
+
+    .btn-primary { background:var(--gold); color:var(--bg); border:none;
+      padding:.6rem 1.3rem; border-radius:10px; font-size:.85rem; font-weight:600;
+      cursor:pointer; font-family:'DM Sans',sans-serif;
+      transition:background .15s,box-shadow .15s;
+      display:inline-flex; align-items:center; gap:.4rem; }
+    .btn-primary:hover { background:var(--gold-dk);
+      box-shadow:0 4px 16px rgba(232,201,109,.2); }
+    .btn-primary:disabled { opacity:.45; cursor:not-allowed; }
+
+    .btn-secondary { background:var(--bg3); color:var(--text);
+      border:1px solid var(--border); padding:.55rem 1.1rem; border-radius:10px;
+      font-size:.82rem; font-weight:500; cursor:pointer;
+      font-family:'DM Sans',sans-serif; transition:border-color .15s; }
+    .btn-secondary:hover { border-color:var(--muted); }
+
+    .estado-select { background:var(--bg3); border:1px solid var(--border);
+      color:var(--text); padding:.5rem .9rem; border-radius:8px; font-size:.82rem;
+      font-family:'DM Sans',sans-serif; cursor:pointer; outline:none;
+      transition:border-color .15s; }
+    .estado-select:focus { border-color:var(--gold); }
+
+    /* ── Body split ── */
+    .detail-body { flex:1; display:grid; grid-template-columns:1fr 320px;
+      overflow:hidden; min-height:0; }
+
+    .pdf-panel { border-right:1px solid var(--border); display:flex;
+      flex-direction:column; overflow:hidden; background:#0a0e14;
+      position:relative; }
+    .pdf-panel iframe { position:absolute; inset:0; width:100%; height:100%;
+      border:none; }
+    .pdf-placeholder { position:absolute; inset:0; display:flex;
+      flex-direction:column; align-items:center; justify-content:center;
+      color:var(--muted); gap:.75rem; font-size:.85rem; }
+    .pdf-placeholder span:first-child { font-size:2.5rem; opacity:.3; }
+
+    .comments-panel { display:flex; flex-direction:column; overflow:hidden; }
+    .comments-header { padding:1rem 1.25rem; border-bottom:1px solid var(--border);
+      font-size:.72rem; font-weight:600; color:var(--muted);
+      text-transform:uppercase; letter-spacing:.08em; flex-shrink:0;
+      background:var(--bg2); }
+    .comments-list { flex:1; overflow-y:auto; padding:1rem; display:flex;
+      flex-direction:column; gap:.65rem; }
+
+    .comment-item { background:var(--bg2); border:1px solid var(--border);
+      border-radius:10px; padding:.85rem 1rem;
+      animation:fadeUp .25s ease both; }
+    @keyframes fadeUp {
+      from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    .comment-item__header { display:flex; align-items:center;
+      justify-content:space-between; margin-bottom:.4rem; }
+    .comment-item__revisor { font-size:.75rem; font-weight:600; color:var(--blue); }
+    .comment-item__fecha   { font-size:.7rem; color:var(--muted); }
+    .comment-item__text    { font-size:.83rem; line-height:1.55; color:var(--text); }
+    .comment-item__actions { margin-top:.6rem; display:flex; justify-content:flex-end; }
+    .comment-item--aprobado { border-color:rgba(63,185,80,.3);
+      background:rgba(63,185,80,.03); }
+    .btn-aprobar { background:rgba(88,166,255,.08); color:var(--blue);
+      border:1px solid rgba(88,166,255,.2); padding:.25rem .75rem;
+      border-radius:8px; font-size:.75rem; font-family:'DM Sans',sans-serif;
+      cursor:pointer; transition:all .15s; }
+    .btn-aprobar:hover { background:rgba(88,166,255,.16); }
+    .btn-aprobar--active { background:rgba(63,185,80,.1); color:var(--green);
+      border-color:rgba(63,185,80,.3); }
+    .btn-aprobar--active:hover { background:rgba(63,185,80,.18); }
+    .btn-aprobar:disabled { opacity:.5; cursor:not-allowed; }
+
+    .revisores-info { padding:.85rem 1.25rem; border-top:1px solid var(--border);
+      font-size:.75rem; color:var(--muted); flex-shrink:0; background:var(--bg2); }
+    .revisores-label { margin-bottom:.4rem; font-weight:600;
+      text-transform:uppercase; letter-spacing:.06em; font-size:.7rem; }
+    .revisores-list { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.4rem; }
+    .revisor-pill { background:rgba(88,166,255,.1); color:var(--blue);
+      border:1px solid rgba(88,166,255,.2); padding:.18rem .6rem;
+      border-radius:20px; font-size:.72rem; }
+
+    /* ── Estado badges ── */
+    .estado-badge { display:inline-block; font-size:.7rem; font-weight:600;
+      padding:.18rem .6rem; border-radius:20px; text-transform:uppercase;
+      letter-spacing:.06em; }
+    .estado-badge--sin_asignar { background:rgba(122,144,168,.12); color:var(--muted);
+      border:1px solid rgba(122,144,168,.2); }
+    .estado-badge--en_revision  { background:rgba(88,166,255,.12); color:var(--blue);
+      border:1px solid rgba(88,166,255,.2); }
+    .estado-badge--revisado     { background:rgba(63,185,80,.12); color:var(--green);
+      border:1px solid rgba(63,185,80,.2); }
+
+    /* ── Empty ── */
+    .empty-state { text-align:center; padding:2rem 1rem; color:var(--muted); }
+    .empty-state__text { font-size:.83rem; font-weight:300; }
+
+    /* ── Toast ── */
+    .btn-danger { background:rgba(248,81,73,.08); color:var(--red);
+      border:1px solid rgba(248,81,73,.25); padding:.55rem 1rem;
+      border-radius:10px; font-size:.82rem; font-weight:500; cursor:pointer;
+      font-family:'DM Sans',sans-serif; transition:background .15s; }
+    .btn-danger:hover { background:rgba(248,81,73,.16); }
+
+    /* ── Modal ── */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.65);
+      display:flex; align-items:center; justify-content:center;
+      z-index:1000; backdrop-filter:blur(4px); }
+    .modal-overlay[hidden] { display:none; }
+    .modal { background:var(--bg2); border:1px solid var(--border);
+      border-radius:16px; padding:2rem; width:100%; max-width:400px;
+      margin:1rem; animation:modalIn .2s ease; }
+    @keyframes modalIn {
+      from{opacity:0;transform:scale(.96)} to{opacity:1;transform:scale(1)} }
+    .modal__icon { font-size:2rem; margin-bottom:.75rem; display:block; }
+    .modal__title { font-family:'DM Serif Display',serif; font-size:1.2rem;
+      margin-bottom:.5rem; }
+    .modal__desc { color:var(--muted); font-size:.88rem; margin-bottom:.35rem; }
+    .modal__article-name { font-weight:600; color:var(--text); font-size:.9rem;
+      background:var(--bg3); border:1px solid var(--border); border-radius:8px;
+      padding:.5rem .85rem; margin-bottom:1.5rem; display:block;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .modal__actions { display:flex; gap:.75rem; justify-content:flex-end; }
+
+    .toast-container { position:fixed; bottom:1.5rem; right:1.5rem; z-index:9999;
+      display:flex; flex-direction:column; gap:.5rem; }
+    .toast { background:var(--bg3); border:1px solid var(--border); border-radius:10px;
+      padding:.75rem 1.25rem; font-size:.85rem; max-width:300px;
+      animation:toastIn .2s ease; }
+    .toast--success { border-color:var(--green); color:var(--green); }
+    .toast--error   { border-color:var(--red);   color:var(--red); }
+    .toast--info    { border-color:var(--blue);  color:var(--blue); }
+    @keyframes toastIn {
+      from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ══════════════════════════════════════
+       MÓVIL — Editor
+       ══════════════════════════════════════ */
+    :root {
+      --header-h: 56px;
+      --nav-h:    56px;
+      --safe-top:    env(safe-area-inset-top,    0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (max-width: 768px) {
+      html, body { height: 100%; height: 100dvh; overflow: hidden; }
+      body { padding-top: var(--safe-top); }
+
+      /* Header compacto */
+      .header { padding: .6rem 1rem; min-height: var(--header-h); }
+      .site-name em { display: none; }
+      .btn-back { padding: .4rem .7rem; font-size: .75rem; }
+
+      /* Layout */
+      .main {
+        flex-direction: column;
+        overflow: hidden;
+        padding-bottom: calc(var(--nav-h) + var(--safe-bottom));
+      }
+
+      /* Sidebar como drawer lateral */
+      .sidebar {
+        position: fixed;
+        top: 0; left: 0; bottom: 0;
+        width: min(85vw, 320px);
+        z-index: 300;
+        transform: translateX(-105%);
+        transition: transform .28s cubic-bezier(.4,0,.2,1),
+                    box-shadow .28s ease;
+        background: var(--bg2);
+        padding-top: calc(var(--safe-top) + var(--header-h));
+        padding-bottom: calc(var(--safe-bottom) + var(--nav-h));
+      }
+      .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 8px 0 40px rgba(0,0,0,.65);
+      }
+      .sidebar-overlay {
+        display: block;
+        position: fixed; inset: 0;
+        z-index: 299;
+        background: rgba(0,0,0,.55);
+        opacity: 0; pointer-events: none;
+        transition: opacity .28s ease;
+      }
+      .sidebar-overlay.visible { opacity: 1; pointer-events: auto; }
+
+      /* Detail ocupa todo el ancho */
+      .detail-panel { flex: 1; overflow: hidden; }
+
+      /* Topbar: título arriba, acciones abajo */
+      .detail-topbar {
+        padding: .85rem 1rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .65rem;
+      }
+      .detail-title { font-size: 1rem; }
+      .detail-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: .5rem;
+        flex-wrap: wrap;
+      }
+
+      /* Touch targets mínimos 44px */
+      .btn-primary, .btn-secondary, .btn-danger {
+        min-height: 44px;
+        padding: .55rem .9rem;
+        font-size: .82rem;
+      }
+      .estado-select { min-height: 44px; font-size: .82rem; }
+
+      /* Body: ocultar PDF, mostrar comentarios a pantalla completa */
+      .detail-body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .pdf-panel { display: none; }
+      .comments-panel {
+        flex: 1;
+        display: flex !important;
+        overflow: hidden;
+      }
+
+      /* Bottom nav */
+      .bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        height: calc(var(--nav-h) + var(--safe-bottom));
+        padding-bottom: var(--safe-bottom);
+        background: var(--bg2);
+        border-top: 1px solid var(--border);
+        z-index: 200;
+      }
+      .bnav-btn {
+        flex: 1; display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: .2rem; background: none; border: none;
+        color: var(--muted); font-size: .62rem;
+        font-family: 'DM Sans', sans-serif;
+        cursor: pointer; transition: color .15s;
+        -webkit-tap-highlight-color: transparent;
+        min-height: 44px;
+      }
+      .bnav-btn .bnav-icon { font-size: 1.25rem; line-height: 1; }
+      .bnav-btn.active { color: var(--gold); }
+
+      /* Toast sobre el nav */
+      .toast-container {
+        bottom: calc(var(--nav-h) + var(--safe-bottom) + .75rem);
+        right: 1rem; left: 1rem;
+        align-items: center;
+      }
+      .toast { max-width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="banner-offline" class="banner-offline" hidden>
+    ⚡ Modo sin conexión — Los datos se guardan localmente.
+  </div>
+
+  <header class="header">
+    <div class="header-left">
+      <span class="logo-mark">PR</span>
+      <span class="site-name">PeerReview <em>Editorial System</em></span>
+    </div>
+    <div class="header-right">
+      <span class="role-badge">Editor</span>
+      <a href="selector.html" class="btn-back">← Cambiar rol</a>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- Overlay para cerrar sidebar en móvil -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">Artículos</div>
+        <div class="filter-row">
+          <button class="filter-btn active" data-estado="todos">Todos</button>
+          <button class="filter-btn" data-estado="sin_asignar">Sin asignar</button>
+          <button class="filter-btn" data-estado="en_revision">En revisión</button>
+          <button class="filter-btn" data-estado="revisado">Revisado</button>
+        </div>
+      </div>
+      <div class="sidebar-list" id="sidebar-list">
+        <div class="empty-state">
+          <p class="empty-state__text">No hay artículos registrados.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Detail -->
+    <section class="detail-panel">
+      <div class="detail-empty" id="detail-empty">
+        <span class="detail-empty__icon">🗂️</span>
+        <p>Selecciona un artículo para ver el detalle</p>
+      </div>
+
+      <div class="detail-content" id="detail-content" hidden>
+        <div class="detail-topbar">
+          <div>
+            <div class="detail-title" id="detail-title">—</div>
+            <div class="detail-meta" id="detail-meta">—</div>
+          </div>
+          <div class="detail-actions">
+            <button id="btn-asignar" class="btn-primary" hidden>⚡ Asignar revisores</button>
+            <select id="estado-select" class="estado-select">
+              <option value="sin_asignar">Sin asignar</option>
+              <option value="en_revision">En revisión</option>
+              <option value="revisado">Revisado</option>
+            </select>
+            <button id="btn-guardar-estado" class="btn-secondary">Guardar</button>
+            <button id="btn-eliminar" class="btn-danger">🗑 Eliminar</button>
+          </div>
+        </div>
+
+        <div class="detail-body">
+          <div class="pdf-panel">
+            <div class="pdf-placeholder" id="pdf-placeholder">
+              <span>📄</span>
+              <span>Sin PDF adjunto</span>
+            </div>
+            <iframe id="pdf-iframe" hidden></iframe>
+          </div>
+
+          <div class="comments-panel">
+            <div class="comments-header">Comentarios de revisores</div>
+            <div class="comments-list" id="comments-list">
+              <div class="empty-state">
+                <p class="empty-state__text">Sin comentarios aún.</p>
+              </div>
+            </div>
+            <div class="revisores-info">
+              <div class="revisores-label">Revisores asignados</div>
+              <div class="revisores-list" id="revisores-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom nav — solo visible en móvil -->
+  <nav class="bottom-nav" style="display:none" id="bottom-nav">
+    <button class="bnav-btn active" id="bnav-articulos" onclick="toggleSidebar()">
+      <span class="bnav-icon">🗂️</span>
+      <span>Artículos</span>
+    </button>
+    <button class="bnav-btn" id="bnav-detalle">
+      <span class="bnav-icon">📋</span>
+      <span>Detalle</span>
+    </button>
+    <button class="bnav-btn" id="bnav-pdf" onclick="togglePDFMobile()">
+      <span class="bnav-icon">📄</span>
+      <span>PDF</span>
+    </button>
+  </nav>
+
+  <script>
+    // ── Drawer sidebar móvil ──
+    const sidebar        = document.querySelector('.sidebar');
+    const overlay        = document.getElementById('sidebar-overlay');
+    const bottomNav      = document.getElementById('bottom-nav');
+    const bnavArticulos  = document.getElementById('bnav-articulos');
+
+    function esMobil() { return window.innerWidth <= 768; }
+
+    function toggleSidebar() {
+      const open = sidebar.classList.toggle('open');
+      overlay.classList.toggle('visible', open);
+    }
+
+    function cerrarSidebar() {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('visible');
+    }
+
+    overlay.addEventListener('click', cerrarSidebar);
+
+    // Cerrar sidebar al seleccionar artículo en móvil
+    document.getElementById('sidebar-list').addEventListener('click', () => {
+      if (esMobil()) cerrarSidebar();
+    });
+
+    // ── Modal PDF en móvil (bottom sheet) ──
+    let pdfModalOpen = false;
+    function togglePDFMobile() {
+      if (!esMobil()) return;
+      const panel = document.querySelector('.pdf-panel');
+      if (!panel) return;
+      pdfModalOpen = !pdfModalOpen;
+      if (pdfModalOpen) {
+        panel.style.cssText = `
+          display:flex; position:fixed; inset:0;
+          z-index:400; background:#0a0e14;
+        `;
+        panel.innerHTML += '<button onclick="togglePDFMobile()" style="position:absolute;top:max(1rem,env(safe-area-inset-top));right:1rem;z-index:401;background:rgba(0,0,0,.7);color:#fff;border:none;border-radius:50%;width:36px;height:36px;font-size:1.1rem;cursor:pointer;">✕</button>';
+      } else {
+        panel.style.cssText = '';
+        panel.style.display = 'none';
+        const closeBtn = panel.querySelector('button');
+        if (closeBtn) closeBtn.remove();
+      }
+    }
+
+    // ── Mostrar bottom nav solo en móvil ──
+    function actualizarNav() {
+      bottomNav.style.display = esMobil() ? 'flex' : 'none';
+    }
+    actualizarNav();
+    window.addEventListener('resize', actualizarNav);
+  </script>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Modal confirmación eliminar -->
+  <div id="modal-eliminar" class="modal-overlay" hidden>
+    <div class="modal">
+      <span class="modal__icon">🗑️</span>
+      <h2 class="modal__title">Eliminar artículo</h2>
+      <p class="modal__desc">¿Estás seguro de que deseas eliminar este artículo? Esta acción no se puede deshacer.</p>
+      <span class="modal__article-name" id="modal-titulo">—</span>
+      <div class="modal__actions">
+        <button id="btn-cancelar-eliminar" class="btn-secondary">Cancelar</button>
+        <button id="btn-confirmar-eliminar" class="btn-danger">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+  <script src="../db.js"></script>
+  <script src="../controller.js"></script>
+  <script src="editor.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../sw.js', { scope: '/' })
+          .then(r => console.log('[SW] Registrado:', r.scope))
+          .catch(e => console.error('[SW] Error:', e));
+      });
+    }
+  </script>
+</body>
+</html>
